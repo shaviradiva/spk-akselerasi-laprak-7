@@ -1062,7 +1062,7 @@ include __DIR__ . '/koneksi.php';
 <aside class="sidebar">
   <div class="sidebar-brand">
     <h1>
-      <span>Sistem SPK</span>
+      <span>SPK</span>
       Kelas Akselerasi
     </h1>
     <p>Metode Simple Additive Weighting</p>
@@ -1126,6 +1126,14 @@ include __DIR__ . '/koneksi.php';
         </svg>
         Hasil Ranking
       </div>
+      
+      <div class="nav-item" onclick="showPage('evaluasi', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Evaluasi SPK
+      </div>
+
     </div>
 
   </nav>
@@ -1533,6 +1541,96 @@ include __DIR__ . '/koneksi.php';
     </div><!-- end page-hasil -->
 
   </div><!-- end page-content -->
+
+  <!-- ============================================================
+     HALAMAN: EVALUASI SPK
+============================================================ -->
+<div class="page" id="page-evaluasi">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-header">
+      <div class="card-title">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        Evaluasi Kinerja SPK
+      </div>
+      <button class="btn btn-primary" onclick="jalankanEvaluasi()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+        </svg>
+        Jalankan Evaluasi
+      </button>
+    </div>
+    <div class="card-body">
+      <p style="font-size:13.5px; color:var(--gray-6); line-height:1.7; margin-bottom:20px;">
+        Evaluasi kinerja SPK dilakukan dengan membandingkan hasil ranking sistem terhadap 
+        penilaian pakar menggunakan <strong>Korelasi Spearman</strong>, <strong>Akurasi Top-1</strong>, 
+        dan <strong>Akurasi Top-3</strong>.
+      </p>
+
+      <!-- Kartu 3 Metrik -->
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px;">
+
+        <div class="stat-card" style="flex-direction:column; align-items:flex-start;">
+          <div style="font-size:12px; font-weight:700; color:var(--gray-6); margin-bottom:8px;">
+            Spearman Correlation (rs)
+          </div>
+          <div class="stat-value" id="eval-rs" style="font-size:32px; color:var(--blue-700);">-</div>
+          <div style="font-size:11px; color:var(--gray-4); margin-top:4px;">Threshold minimum: rs ≥ 0.70</div>
+          <div id="eval-rs-status" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="stat-card" style="flex-direction:column; align-items:flex-start;">
+          <div style="font-size:12px; font-weight:700; color:var(--gray-6); margin-bottom:8px;">
+            Akurasi Top-1
+          </div>
+          <div class="stat-value" id="eval-top1" style="font-size:32px; color:var(--blue-700);">-</div>
+          <div style="font-size:11px; color:var(--gray-4); margin-top:4px;">Pilihan #1 SPK = pilihan pakar</div>
+          <div id="eval-top1-status" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="stat-card" style="flex-direction:column; align-items:flex-start;">
+          <div style="font-size:12px; font-weight:700; color:var(--gray-6); margin-bottom:8px;">
+            Akurasi Top-3
+          </div>
+          <div class="stat-value" id="eval-top3" style="font-size:32px; color:var(--blue-700);">-</div>
+          <div style="font-size:11px; color:var(--gray-4); margin-top:4px;">3 besar SPK sesuai penilaian pakar</div>
+          <div id="eval-top3-status" style="margin-top:8px;"></div>
+        </div>
+
+      </div>
+
+      <!-- Tabel perbandingan ranking -->
+      <div id="eval-tabel-wrap" style="display:none;">
+        <h3 style="font-size:14px; font-weight:700; margin-bottom:12px;">
+          Perbandingan Ranking SPK vs. Pakar
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama Siswa</th>
+                <th>Rank SPK</th>
+                <th>Rank Pakar</th>
+                <th>d (Selisih)</th>
+                <th>d²</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="eval-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Kesimpulan -->
+        <div id="eval-kesimpulan" style="margin-top:20px; padding:16px; border-radius:10px; background:var(--blue-50); border-left:4px solid var(--blue-500);">
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div><!-- end page-evaluasi -->
+
 </div><!-- end main-content -->
 
 
@@ -1675,6 +1773,7 @@ const namaTiapHalaman = {
   'kriteria'     : 'Kriteria & Bobot',
   'perhitungan'  : 'Proses Perhitungan SAW',
   'hasil'        : 'Hasil Ranking',
+  'evaluasi' : 'Evaluasi SPK',
 };
 
 // Nama field database yang sesuai dengan urutan kriteria C1-C5
@@ -2447,6 +2546,62 @@ function cetakHasil() {
 }
 
 document.addEventListener('DOMContentLoaded', loadDashboard);
+
+async function jalankanEvaluasi() {
+    tampilkanLoading('Menghitung evaluasi...');
+
+    // Panggil evaluasi.php langsung
+    const res = await fetch('evaluasi.php').then(r => r.json());
+    sembunyikanLoading();
+
+    if (!res.success) {
+        tampilkanToast(res.message || 'Jalankan SAW dulu!', 'error');
+        return;
+    }
+
+    // Tampilkan metrik
+    elId('eval-rs').textContent   = res.rs;
+    elId('eval-top1').textContent = res.akurasi_top1 + '%';
+    elId('eval-top3').textContent = res.akurasi_top3 + '%';
+
+    const badge = (ok) => ok
+        ? '<span class="badge badge-layak">✓ Sangat Baik</span>'
+        : '<span class="badge badge-tidak">✗ Perlu Perbaikan</span>';
+
+    elId('eval-rs-status').innerHTML   = badge(res.rs >= 0.90);
+    elId('eval-top1-status').innerHTML = badge(res.akurasi_top1 === 100);
+    elId('eval-top3-status').innerHTML = badge(res.akurasi_top3 >= 66.7);
+
+    // Render tabel
+    elId('eval-tbody').innerHTML = res.detail.map((row, i) => {
+        const warna = row.d === 0
+            ? 'var(--green-100)'
+            : (Math.abs(row.d) <= 1 ? 'var(--gold-100)' : 'var(--red-100)');
+        return `
+            <tr style="background:${warna}">
+                <td>${i + 1}</td>
+                <td><strong>${row.nama}</strong></td>
+                <td>${row.rank_spk}</td>
+                <td>${row.rank_pakar}</td>
+                <td>${row.d >= 0 ? '+' : ''}${row.d}</td>
+                <td>${row.d2}</td>
+                <td>${row.keterangan}</td>
+            </tr>`;
+    }).join('');
+
+    elId('eval-tabel-wrap').style.display = 'block';
+
+    // Kesimpulan
+    elId('eval-kesimpulan').innerHTML = `
+        <strong>Kesimpulan Evaluasi:</strong><br>
+        Spearman rs = <strong>${res.rs}</strong> → <strong>${res.status}</strong><br>
+        Σd² = ${res.sum_d2} | n = ${res.n} | 
+        Akurasi Top-1: ${res.akurasi_top1}% | 
+        Akurasi Top-3: ${res.akurasi_top3}%
+    `;
+
+    tampilkanToast('Evaluasi selesai!', 'success');
+}
 
 </script>
 </body>
